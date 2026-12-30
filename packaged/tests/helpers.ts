@@ -43,6 +43,9 @@ export function prepareTestEnv(): string {
   delete process.env.CURSOR_APP_ID;
   delete process.env.STRIPE_SECRET_KEY;
   delete process.env.AI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.AI_BASE_URL;
+  delete process.env.AI_MODEL;
   delete process.env.RESEND_API_KEY;
   resetDbCache();
   resetRateLimits();

@@ -31,9 +31,10 @@ Without `DATABASE_URL` or `TURSO_DATABASE_URL`, orders are stored in local SQLit
 | `STRIPE_SECRET_KEY` | Live or test Stripe secret used to create and verify Checkout Sessions |
 | `STRIPE_PRICE_ID` | Optional. Defaults to `price_1UsHAdJX7P4FcFtYUPjt3oJP` |
 | `STRIPE_WEBHOOK_SECRET` | Optional. Enables signed webhook fulfillment and refund revocation |
-| `AI_API_KEY` | OpenAI-compatible API key used only after verified payment |
-| `AI_BASE_URL` | Optional. Defaults to `https://api.openai.com/v1` |
-| `AI_MODEL` | Optional. Defaults to `gpt-4o-mini` |
+| `GEMINI_API_KEY` | Gemini API key used only after verified payment. Calls `gemini-2.5-flash` through Gemini's OpenAI-compatible endpoint |
+| `AI_API_KEY` | Optional fallback OpenAI-compatible key, used only when `GEMINI_API_KEY` is unset |
+| `AI_BASE_URL` | Optional. Defaults to Gemini's OpenAI-compatible URL when `GEMINI_API_KEY` is set, otherwise `https://api.openai.com/v1` |
+| `AI_MODEL` | Optional. Defaults to `gemini-2.5-flash` when `GEMINI_API_KEY` is set, otherwise `gpt-4o-mini` |
 | `DOWNLOAD_TOKEN_SECRET` | Optional. Generated and stored if unset |
 | `APP_BASE_URL` | Optional. Success and cancel URLs otherwise use the incoming request host |
 | `DATABASE_URL` | Postgres connection string |

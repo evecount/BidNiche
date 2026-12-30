@@ -8,9 +8,14 @@ import { GET as fulfillGet } from "../src/app/api/fulfill/route";
 import { POST as retryPost } from "../src/app/api/retry/route";
 import { GET as downloadGet } from "../src/app/api/download/route";
 import { POST as stripeWebhook } from "../src/app/api/webhooks/stripe/route";
-import { setAiCaller } from "../src/lib/ai";
+import { generateBrief, setAiCaller } from "../src/lib/ai";
 import { briefToMarkdown } from "../src/lib/brief";
-import { REFUND_COPY } from "../src/lib/config";
+import {
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_OPENAI_BASE_URL,
+  REFUND_COPY,
+  resolveAiConfig,
+} from "../src/lib/config";
 import { getOrder } from "../src/lib/orders";
 import { briefToPdf } from "../src/lib/pdf";
 import { setStripeGateway } from "../src/lib/stripe";
@@ -241,6 +246,56 @@ describe("BidNiche packaged app", () => {
       "Questions for bidders",
     ]) {
       assert.match(markdown, new RegExp(heading));
+    }
+  });
+
+  it("prefers GEMINI_API_KEY and defaults to Gemini 2.5 Flash", () => {
+    process.env.GEMINI_API_KEY = "gemini-test-key";
+    process.env.AI_API_KEY = "openai-fallback-key";
+    const config = resolveAiConfig();
+    assert.equal(config.provider, "gemini");
+    assert.equal(config.apiKey, "gemini-test-key");
+    assert.equal(config.baseUrl, GEMINI_OPENAI_BASE_URL);
+    assert.equal(config.model, DEFAULT_GEMINI_MODEL);
+  });
+
+  it("falls back to AI_API_KEY when GEMINI_API_KEY is unset", () => {
+    process.env.AI_API_KEY = "openai-fallback-key";
+    const config = resolveAiConfig();
+    assert.equal(config.provider, "openai-compatible");
+    assert.equal(config.apiKey, "openai-fallback-key");
+    assert.equal(config.model, "gpt-4o-mini");
+  });
+
+  it("calls Gemini's OpenAI-compatible endpoint with a stubbed response", async () => {
+    process.env.GEMINI_API_KEY = "gemini-test-key";
+    const originalFetch = globalThis.fetch;
+    const calls: Array<{ url: string; auth: string | null; body: { model?: string } }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const headers = new Headers(init?.headers);
+      calls.push({
+        url,
+        auth: headers.get("Authorization"),
+        body: JSON.parse(String(init?.body || "{}")) as { model?: string },
+      });
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: JSON.stringify(sampleBrief) } }],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    try {
+      const brief = await generateBrief(sampleIntake);
+      assert.equal(brief.background, sampleBrief.background);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]?.url, `${GEMINI_OPENAI_BASE_URL}/chat/completions`);
+      assert.equal(calls[0]?.auth, "Bearer gemini-test-key");
+      assert.equal(calls[0]?.body.model, "gemini-2.5-flash");
+    } finally {
+      globalThis.fetch = originalFetch;
     }
   });
 

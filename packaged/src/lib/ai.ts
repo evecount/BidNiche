@@ -1,4 +1,4 @@
-import { AI_LIMITS, aiBaseUrl, aiModel } from "./config";
+import { AI_LIMITS, resolveAiConfig } from "./config";
 import { parseBrief, type Brief } from "./brief";
 import type { Intake } from "./intake";
 
@@ -24,17 +24,14 @@ function clipIntake(intake: Intake): Intake {
 export async function generateBrief(intake: Intake): Promise<Brief> {
   if (aiOverride) return aiOverride(intake);
 
-  const apiKey = process.env.AI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("AI_API_KEY is not set");
-  }
+  const { apiKey, baseUrl, model } = resolveAiConfig();
 
   const safe = clipIntake(intake);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AI_LIMITS.timeoutMs);
 
   try {
-    const response = await fetch(`${aiBaseUrl()}/chat/completions`, {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -42,7 +39,7 @@ export async function generateBrief(intake: Intake): Promise<Brief> {
       },
       signal: controller.signal,
       body: JSON.stringify({
-        model: aiModel(),
+        model,
         temperature: 0.3,
         max_tokens: AI_LIMITS.maxOutputTokens,
         response_format: { type: "json_object" },
