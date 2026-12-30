@@ -40,6 +40,14 @@ next-env.d.ts
 .genkit/*
 .env*
 
+# packaged app local artifacts
+/packaged/node_modules
+/packaged/.next
+/packaged/data/*.db
+/packaged/data/*.db-*
+/packaged/.env
+/packaged/.env.*
+
 # firebase
 firebase-debug.log
 firestore-debug.log
