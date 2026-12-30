@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: #f7f5f2;
+  color: #1c1917;
+}
+
+body {
+  min-height: 100vh;
+}
+
+textarea,
+input {
+  font: inherit;
+}
